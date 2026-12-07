@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MOTIONS, type Frame, type Motion, type Pose, type V } from '../data/motions'
+import { FigureBody, MUSCLES, type Body, type Look } from './figure'
 
 // Körpermaße der Figur
 const UPPER_ARM = 24
@@ -11,17 +12,6 @@ const HEAD_OFFSET = 13
 const HEAD_FORWARD = 3
 const HEAD_R = 8.5
 const RING_R = 8
-
-interface Body {
-  shoulder: V
-  top: V
-  hip: V
-  head: V
-  elbow: V
-  hand: V
-  knee: V
-  foot: V
-}
 
 /** Zwei-Gelenk-Kette: Mittelgelenk so, dass beide Längen stimmen. Unerreichbares Ziel → gestreckt in Richtung Ziel. */
 function solve(root: V, target: V, l1: number, l2: number, bend: number): { mid: V; end: V } {
@@ -58,7 +48,7 @@ function body(p: Pose): Body {
   const fs = p.fs ?? 0
   const arm = solve(p.s, p.h, lerp(UPPER_ARM, projected, fs), lerp(FOREARM, projected, fs), p.e ?? 1)
   const leg = solve(hip, p.f, THIGH, SHIN, p.k ?? -1)
-  return { shoulder: p.s, top, hip, head, elbow: arm.mid, hand: arm.end, knee: leg.mid, foot: leg.end }
+  return { dir, shoulder: p.s, top, hip, head, elbow: arm.mid, hand: arm.end, knee: leg.mid, foot: leg.end }
 }
 
 const lerpV = (a: V, b: V, x: number): V => [lerp(a[0], b[0], x), lerp(a[1], b[1], x)]
@@ -149,23 +139,36 @@ export function ExerciseAnimation({ exerciseId }: { exerciseId: string }) {
 
   return (
     <figure className="anim" onClick={() => setPlaying(!playing)}>
-      <Figure motion={motion} box={box} time={time} label={label} />
+      <Figure motion={motion} box={box} time={time} label={label} exerciseId={exerciseId} />
       <figcaption>
         <span>{label}</span>
         <span className="anim-state">{playing ? 'Tippen zum Pausieren' : '▶ Tippen zum Abspielen'}</span>
       </figcaption>
+      {FIGURE_STYLE === 'muscles' && MUSCLES[exerciseId] && (
+        <div className="anim-legend"><i /> arbeitende Muskeln</div>
+      )}
     </figure>
   )
 }
 
 type Box = ReturnType<typeof viewBox>
 
+export type FigureStyle = 'classic' | 'body' | 'muscles' | 'ghost'
+/** Aktuell verwendeter Stil */
+export const FIGURE_STYLE: FigureStyle = 'muscles'
+
 /** Zeichnet die Figur samt Geräten zu einem Zeitpunkt */
-function Figure({ motion, box, time, label }: { motion: Motion; box: Box; time: number; label?: string }) {
+function Figure({ motion, box, time, label, style = FIGURE_STYLE, exerciseId }: {
+  motion: Motion; box: Box; time: number; label?: string; style?: FigureStyle; exerciseId?: string
+}) {
   const { pose } = poseAt(motion.frames, time)
   const b = body(pose)
-  const line = (pts: V[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')
   const strapTop = box.y - 20
+  const look: Look = {
+    solid: style !== 'classic',
+    muscles: style === 'muscles' && exerciseId ? MUSCLES[exerciseId] : undefined,
+  }
+  const ghost = style === 'ghost' ? body(motion.frames[0].pose) : undefined
   return (
     <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} preserveAspectRatio="xMidYMid meet" role="img"
       aria-label={`Animation: ${label ?? ''}`}>
@@ -184,17 +187,14 @@ function Figure({ motion, box, time, label }: { motion: Motion; box: Box; time: 
           <line x1={0} y1={strapTop} x2={b.hand[0]} y2={b.hand[1] - RING_R} strokeWidth={2} />
         </g>
       )}
+      {ghost && (
+        <g opacity={0.22}>
+          <FigureBody b={ghost} look={{ solid: false }} headR={HEAD_R} />
+        </g>
+      )}
       {motion.props.includes('band') && <path className="anim-band" d={`M-3,0 L${b.knee[0]},${b.knee[1]} L3,0`} />}
 
-      <g className="anim-body">
-        <path d={line([b.hip, b.knee, b.foot])} strokeWidth={7} />
-        <path d={line([b.top, b.hip])} strokeWidth={10} />
-        <path d={line([b.top, b.head])} strokeWidth={5} />
-        <circle cx={b.head[0]} cy={b.head[1]} r={HEAD_R} />
-        {/* vorderer Arm mit Kontur, damit er sich von Rumpf und Kopf abhebt */}
-        <path className="anim-halo" d={line([b.shoulder, b.elbow, b.hand])} strokeWidth={10.5} />
-        <path d={line([b.shoulder, b.elbow, b.hand])} strokeWidth={6.5} />
-      </g>
+      <FigureBody b={b} look={look} headR={HEAD_R} />
 
       {motion.props.includes('bar') && <circle className="anim-bar" cx={0} cy={0} r={4.5} />}
       {motion.props.includes('rings') && <circle className="anim-ring" cx={b.hand[0]} cy={b.hand[1]} r={RING_R} />}

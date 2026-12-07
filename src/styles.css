@@ -416,3 +416,5 @@ table.data small.down { color: var(--danger); font-weight: 600; }
 .guide-card:active { background: var(--surface-2); }
 .guide-card strong { font-size: 18px; }
 .row-title .tag { margin-left: 8px; vertical-align: 2px; }
+.anim-legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.anim-legend i { width: 10px; height: 10px; border-radius: 3px; background: #d08a6e; }
