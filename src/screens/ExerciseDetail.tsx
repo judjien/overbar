@@ -9,12 +9,16 @@ import { navigate } from '../lib/router'
 import { Sheet } from '../components/Sheet'
 import { LineChart } from '../components/charts'
 import { dailyBest } from '../lib/progress'
+import { ExerciseAnimation } from '../components/ExerciseAnimation'
+import { TECHNIQUE } from '../data/technique'
 
 /** Technik-Inhalt, auch im Workout als Sheet genutzt */
 export function ExerciseInfo({ exercise }: { exercise: Exercise }) {
   const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(exercise.name + ' Calisthenics Tutorial')}`
+  const tech = TECHNIQUE[exercise.id]
   return (
     <div className="ex-info">
+      <ExerciseAnimation exerciseId={exercise.id} />
       <div className="tags">
         <span className="tag">{CATEGORIES.find((c) => c.id === exercise.category)?.label}</span>
         <span className="tag">{EQUIPMENT_LABEL[exercise.equipment]}</span>
@@ -27,11 +31,23 @@ export function ExerciseInfo({ exercise }: { exercise: Exercise }) {
           <ol className="steps">{exercise.steps.map((s) => <li key={s}>{s}</li>)}</ol>
         </>
       )}
+      {tech && (
+        <>
+          <h3 className="section-title">Worauf achten</h3>
+          <ul className="cues">{tech.cues.map((s) => <li key={s}>{s}</li>)}</ul>
+        </>
+      )}
       {exercise.mistakes.length > 0 && (
         <>
           <h3 className="section-title">Typische Fehler</h3>
           <ul className="mistakes">{exercise.mistakes.map((s) => <li key={s}>{s}</li>)}</ul>
         </>
+      )}
+      {tech && (
+        <div className="variants">
+          <div className="variant"><span className="eyebrow">Zu schwer?</span><p>{tech.easier}</p></div>
+          <div className="variant"><span className="eyebrow">Zu leicht?</span><p>{tech.harder}</p></div>
+        </div>
       )}
       <a className="secondary" href={videoUrl} target="_blank" rel="noreferrer">Videos zur Übung suchen ↗</a>
     </div>

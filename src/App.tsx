@@ -8,7 +8,9 @@ import { Exercises } from './screens/Exercises'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { Settings } from './screens/Settings'
 import { Progress } from './screens/Progress'
+import { Guide } from './screens/Guide'
 import { Toasts } from './components/Toasts'
+import { AnimationSheet } from './components/ExerciseAnimation'
 
 function Screen({ route }: { route: string }) {
   const [, section, param] = route.split('/')
@@ -19,6 +21,8 @@ function Screen({ route }: { route: string }) {
     case 'exercises': return param ? <ExerciseDetail id={decodeURIComponent(param)} /> : <Exercises />
     case 'settings': return <Settings />
     case 'progress': return <Progress />
+    case 'guide': return <Guide />
+    case 'dev-anim': return import.meta.env.DEV ? <AnimationSheet /> : <Home />
     default: return <Home />
   }
 }

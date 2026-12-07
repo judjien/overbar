@@ -80,6 +80,7 @@ function Ladder({ status, stage }: { status: MilestoneStatus[]; stage: number })
         Ziele zählen, sobald du sie in einem Satz ohne Hilfe schaffst. Ringe-Ziele laufen parallel und
         blockieren die nächste Stufe nicht. Zielwerte änderst du unter „Mehr“.
       </p>
+      <button className="secondary" onClick={() => navigate('/guide')}>Der Muscle-Up erklärt</button>
     </section>
   )
 }

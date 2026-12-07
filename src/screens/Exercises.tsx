@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { CATEGORIES, EQUIPMENT_LABEL, TYPE_LABEL, type Category, type Equipment, type ExerciseType } from '../data/exercises'
 import { useExercises } from '../lib/exercises'
+import { useSettings } from '../lib/settings'
+import { currentStage, milestoneStatus } from '../lib/progress'
+import { STAGES } from '../data/milestones'
 import { navigate } from '../lib/router'
 import { Sheet } from '../components/Sheet'
 
@@ -10,10 +14,35 @@ export function Exercises() {
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
   const list = all.filter((e) => e.name.toLowerCase().includes(q.toLowerCase()))
+  const sets = useLiveQuery(() => db.sets.toArray(), [])
+  const { milestoneTargets } = useSettings()
+
+  // Übungen, deren Ziele in der aktuellen Stufe noch offen sind
+  const status = sets ? milestoneStatus(sets, milestoneTargets) : []
+  const stage = sets ? currentStage(status) : 0
+  const focusIds = new Set(
+    status.filter((s) => s.milestone.stage === stage && !s.achievedAt).flatMap((s) => s.milestone.exerciseIds),
+  )
+  const focus = all.filter((e) => focusIds.has(e.id))
 
   return (
     <main className="screen">
       <h1>Übungen</h1>
+      <button className="card guide-card" onClick={() => navigate('/guide')}>
+        <span className="eyebrow">Grundlagen</span>
+        <strong>Der Muscle-Up erklärt</strong>
+        <span className="muted small">Die drei Phasen, False Grip, typische Fehler und wie du gesund bleibst</span>
+      </button>
+      {!q && focus.length > 0 && stage <= 5 && (
+        <section>
+          <h3 className="section-title">Jetzt wichtig · Stufe {stage} {STAGES.find((s) => s.stage === stage)?.name}</h3>
+          <div className="chips">
+            {focus.map((e) => (
+              <button key={e.id} className="chip" onClick={() => navigate(`/exercises/${e.id}`)}>{e.name}</button>
+            ))}
+          </div>
+        </section>
+      )}
       <input className="search" placeholder="Suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
       {CATEGORIES.map((c) => {
         const items = list.filter((e) => e.category === c.id)
@@ -24,7 +53,7 @@ export function Exercises() {
             {items.map((e) => (
               <button key={e.id} className="row card" onClick={() => navigate(`/exercises/${e.id}`)}>
                 <div>
-                  <div className="row-title">{e.name}</div>
+                  <div className="row-title">{e.name}{focusIds.has(e.id) && <span className="tag">Stufe {stage}</span>}</div>
                   <div className="muted">{EQUIPMENT_LABEL[e.equipment]} · {TYPE_LABEL[e.type]}{e.custom ? ' · eigene' : ''}</div>
                 </div>
                 <span className="chev">›</span>

@@ -368,3 +368,51 @@ table.data small.down { color: var(--danger); font-weight: 600; }
 
 /* Fünf Tabs */
 .tab { min-width: 56px; }
+
+/* ───────── Phase 3: Animationen ───────── */
+.anim { margin: 0; background: var(--surface-2); border-radius: 14px; padding: 10px 10px 8px; cursor: pointer; }
+.anim svg { display: block; width: 100%; height: 270px; }
+.anim figcaption { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 6px; min-height: 20px; }
+.anim figcaption span:first-child { font-weight: 600; }
+.anim-state { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.anim-body path { fill: none; stroke: var(--text); stroke-linecap: round; stroke-linejoin: round; }
+.anim-body circle { fill: var(--text); }
+.anim-prop line { stroke: #5a5a64; stroke-linecap: round; }
+.anim-bar { fill: #8a8a94; stroke: var(--surface-2); stroke-width: 2; }
+.anim-ring { fill: none; stroke: #8a8a94; stroke-width: 3; }
+.anim-floor { stroke: #3a3a44; stroke-width: 2; }
+.anim-band { fill: none; stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 2.5; stroke-linejoin: round; }
+.anim-sheet-row { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.anim-sheet-frames { display: flex; gap: 8px; flex-wrap: wrap; }
+.anim-sheet-frame { width: 150px; background: var(--surface-2); border-radius: 10px; padding: 4px; }
+.anim-sheet-frame svg { width: 100%; height: 160px; display: block; }
+.anim-sheet-frame small { color: var(--muted); font-size: 11px; display: block; min-height: 28px; }
+.anim-body path.anim-halo { stroke: var(--surface-2); }
+.cues { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.cues li::marker { content: '→  '; color: var(--muted); }
+.variants { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.variant { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.variant p { margin: 4px 0 0; font-size: 15px; }
+.variant .eyebrow { font-size: 11px; color: var(--muted); }
+
+/* Aufwärmen */
+.warmup { gap: 6px; }
+.warmup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.warmup-head > span { white-space: nowrap; }
+.checklist { list-style: none; margin: 0; padding: 0; }
+.checklist .toggle { min-height: 40px; font-size: 16px; }
+.warmup-actions { display: flex; justify-content: flex-end; }
+.warmup-done { align-self: flex-start; font-size: 15px; font-weight: 600; padding: 6px 0; }
+
+/* Grundlagen-Seite */
+.guide h2 { font-size: 21px; margin: 18px 0 2px; }
+.guide p { margin: 0; }
+.guide .lead { font-size: 18px; color: var(--text); }
+.phases { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.phases li::marker { font-weight: 800; color: var(--accent); }
+.phases p { color: var(--muted); margin-top: 2px; }
+.inline-link { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.guide-card { text-align: left; width: 100%; gap: 2px; }
+.guide-card:active { background: var(--surface-2); }
+.guide-card strong { font-size: 18px; }
+.row-title .tag { margin-left: 8px; vertical-align: 2px; }

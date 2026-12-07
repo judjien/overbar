@@ -13,6 +13,7 @@ import { useWakeLock } from '../lib/wakeLock'
 import { Stepper } from '../components/Stepper'
 import { Sheet } from '../components/Sheet'
 import { ExerciseInfo } from './ExerciseDetail'
+import { WarmUp } from '../components/WarmUp'
 import { currentStage, milestoneStatus } from '../lib/progress'
 import { STAGES } from '../data/milestones'
 import { showToast } from '../lib/toast'
@@ -105,6 +106,8 @@ export function Workout() {
         </div>
         <button className="primary small" onClick={() => setConfirmFinish(true)}>Beenden</button>
       </header>
+
+      <WarmUp workoutId={workout.id!} />
 
       {workout.exerciseIds.length === 0 && (
         <p className="empty">Noch keine Übung. Füge unten deine erste hinzu.</p>

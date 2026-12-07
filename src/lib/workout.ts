@@ -2,6 +2,7 @@ import { db, getActiveWorkout, type Workout, type WorkoutSet } from '../db'
 import type { Template } from '../data/templates'
 import { navigate } from './router'
 import { stopRest } from './restTimer'
+import { clearWarmUp } from '../components/WarmUp'
 
 /** Startet ein Workout (aus Vorlage oder leer). Läuft schon eins, geht es dorthin. */
 export async function startWorkout(template?: Template) {
@@ -23,6 +24,7 @@ export async function startWorkout(template?: Template) {
 export async function finishWorkout(id: number) {
   await db.workouts.update(id, { finishedAt: Date.now() })
   stopRest()
+  clearWarmUp(id)
 }
 
 export async function discardWorkout(id: number) {
@@ -31,6 +33,7 @@ export async function discardWorkout(id: number) {
     await db.workouts.delete(id)
   })
   stopRest()
+  clearWarmUp(id)
 }
 
 export async function deleteWorkout(id: number) {
