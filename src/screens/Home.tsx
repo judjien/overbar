@@ -5,6 +5,9 @@ import { TEMPLATES } from '../data/templates'
 import { EXERCISES } from '../data/exercises'
 import { suggestNext, workoutsThisWeek } from '../lib/suggest'
 import { startWorkout, bestValue } from '../lib/workout'
+import { currentStage, milestoneStatus, nextGoal } from '../lib/progress'
+import { STAGES } from '../data/milestones'
+import { useSettings } from '../lib/settings'
 import { navigate } from '../lib/router'
 import { relativeDay, formatDuration } from '../lib/format'
 import { Sheet } from '../components/Sheet'
@@ -14,16 +17,24 @@ const exName = (id: string) => EXERCISES.find((e) => e.id === id)?.name ?? id
 
 export function Home() {
   const workouts = useLiveQuery(() => db.workouts.orderBy('startedAt').reverse().toArray(), [])
-  const pullupSets = useLiveQuery(() => db.sets.where('exerciseId').equals('pullup').toArray(), [])
+  const allSets = useLiveQuery(() => db.sets.toArray(), [])
+  const { milestoneTargets } = useSettings()
   const [picking, setPicking] = useState(false)
-  if (!workouts) return null
+  if (!workouts || !allSets) return null
 
   const active = workouts.find((w) => !w.finishedAt)
   const finished = workouts.filter((w) => w.finishedAt)
   const last = finished[0]
-  const suggestion = suggestNext(finished)
+  const status = milestoneStatus(allSets, milestoneTargets)
+  const stage = currentStage(status)
+  const goal = nextGoal(status, stage)
+  const stageInfo = STAGES.find((s) => s.stage === stage)
+  const stageMain = status.filter((s) => s.milestone.stage === stage && s.milestone.path !== 'ringe')
+  const stageDone = stageMain.filter((s) => s.achievedAt).length
+  const pullGoal = status.find((s) => s.milestone.exerciseIds.includes('pullup') && !s.achievedAt)
+  const suggestion = suggestNext(finished, stage)
   const week = workoutsThisWeek(finished)
-  const bestPullups = bestValue(pullupSets ?? [], 'reps')
+  const bestPullups = bestValue(allSets.filter((s) => s.exerciseId === 'pullup'), 'reps')
 
   return (
     <main className="screen">
@@ -33,6 +44,32 @@ export function Home() {
       </header>
 
       <InstallHint />
+
+      <button className="card stage-card" onClick={() => navigate('/progress')}>
+        {stageInfo ? (
+          <>
+            <div className="stage-card-head">
+              <span className="eyebrow">Stufe {stage} von 5</span>
+              <span className="muted small">{stageDone} / {stageMain.length} Ziele</span>
+            </div>
+            <h2>{stageInfo.name}</h2>
+            {goal && (
+              <>
+                <div className="stage-goal">
+                  <span>Nächstes Ziel: <b>{goal.milestone.title(goal.target)}</b></span>
+                  <span className="muted">{goal.best} / {goal.target}{goal.milestone.measure === 'seconds' ? ' s' : ''}</span>
+                </div>
+                <div className="meter"><div style={{ width: `${Math.min(1, goal.best / goal.target) * 100}%` }} /></div>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <span className="eyebrow">Alle Stufen geschafft</span>
+            <h2>Muscle-Up erreicht 🎉</h2>
+          </>
+        )}
+      </button>
 
       {active ? (
         <section className="card hero">
@@ -63,7 +100,7 @@ export function Home() {
           <div className="stat-label">Diese Woche</div>
         </div>
         <div className="stat">
-          <div className="stat-value">{bestPullups ?? '–'}<small> / 5</small></div>
+          <div className="stat-value">{bestPullups ?? '–'}{pullGoal && <small> / {pullGoal.target}</small>}</div>
           <div className="stat-label">Klimmzüge Bestwert</div>
         </div>
         <div className="stat">

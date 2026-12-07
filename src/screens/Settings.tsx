@@ -5,6 +5,8 @@ import { beep, unlockAudio } from '../lib/sound'
 import { formatClock } from '../lib/format'
 import { Sheet } from '../components/Sheet'
 import { InstallHint } from '../components/InstallHint'
+import { Stepper } from '../components/Stepper'
+import { MILESTONES, STAGES } from '../data/milestones'
 
 const REST_OPTIONS = [60, 90, 120, 150, 180, 240]
 
@@ -12,7 +14,7 @@ export function Settings() {
   const settings = useSettings()
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string>()
-  const [confirm, setConfirm] = useState<'import' | 'delete' | null>(null)
+  const [confirm, setConfirm] = useState<'import' | 'delete' | 'targets' | null>(null)
   const [pending, setPending] = useState<File>()
   const [persisted, setPersisted] = useState<boolean>()
 
@@ -42,6 +44,12 @@ export function Settings() {
         </label>
         <button className="secondary" onClick={() => { unlockAudio(); setTimeout(() => beep(), 50) }}>Ton testen</button>
         <p className="muted small">Auf dem iPhone ist der Ton stumm, wenn der Stummschalter aktiv ist.</p>
+      </div>
+
+      <h3 className="section-title">Meilensteine</h3>
+      <div className="card">
+        <p className="muted small">Die Zielwerte der Leiter sind Richtwerte. Passe sie an, wenn sie für dich nicht stimmen.</p>
+        <button className="secondary" onClick={() => setConfirm('targets')}>Zielwerte anpassen</button>
       </div>
 
       <h3 className="section-title">Daten & Backup</h3>
@@ -88,6 +96,32 @@ export function Settings() {
           >
             Ersetzen & importieren
           </button>
+        </Sheet>
+      )}
+      {confirm === 'targets' && (
+        <Sheet title="Zielwerte" onClose={() => setConfirm(null)}>
+          {STAGES.map((st) => (
+            <div key={st.stage} className="targets-stage">
+              <h3 className="section-title">Stufe {st.stage} · {st.name}</h3>
+              {MILESTONES.filter((m) => m.stage === st.stage).map((m) => {
+                const value = settings.milestoneTargets[m.id] ?? m.target
+                return (
+                  <div key={m.id} className="target-row">
+                    <span>{m.title(value)}</span>
+                    <Stepper
+                      label={m.measure === 'seconds' ? 'Sekunden' : 'Wiederholungen'}
+                      value={value}
+                      min={1}
+                      step={m.measure === 'seconds' ? 5 : 1}
+                      unit={m.measure === 'seconds' ? 's' : undefined}
+                      onChange={(v) => setSettings({ milestoneTargets: { ...settings.milestoneTargets, [m.id]: Math.max(1, v) } })}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+          <button className="secondary" onClick={() => setSettings({ milestoneTargets: {} })}>Auf Standardwerte zurücksetzen</button>
         </Sheet>
       )}
       {confirm === 'delete' && (

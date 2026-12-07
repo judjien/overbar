@@ -3,10 +3,12 @@ import { useSyncExternalStore } from 'react'
 export interface Settings {
   restSeconds: number
   sound: boolean
+  /** Eigene Zielwerte für Meilensteine (id → Wert) */
+  milestoneTargets: Record<string, number>
 }
 
 const KEY = 'overbar.settings'
-const DEFAULTS: Settings = { restSeconds: 150, sound: true }
+const DEFAULTS: Settings = { restSeconds: 150, sound: true, milestoneTargets: {} }
 const listeners = new Set<() => void>()
 let cache: Settings = load()
 

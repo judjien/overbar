@@ -7,6 +7,8 @@ import { History, HistoryDetail } from './screens/History'
 import { Exercises } from './screens/Exercises'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { Settings } from './screens/Settings'
+import { Progress } from './screens/Progress'
+import { Toasts } from './components/Toasts'
 
 function Screen({ route }: { route: string }) {
   const [, section, param] = route.split('/')
@@ -16,6 +18,7 @@ function Screen({ route }: { route: string }) {
     case 'history': return param ? <HistoryDetail id={Number(param)} /> : <History />
     case 'exercises': return param ? <ExerciseDetail id={decodeURIComponent(param)} /> : <Exercises />
     case 'settings': return <Settings />
+    case 'progress': return <Progress />
     default: return <Home />
   }
 }
@@ -25,6 +28,7 @@ export function App() {
   return (
     <>
       <Screen key={route} route={route} />
+      <Toasts />
       <div className="bottom">
         <RestTimer />
         {route !== '/workout' && <TabBar route={route} />}

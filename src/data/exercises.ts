@@ -17,6 +17,16 @@ export interface Exercise {
   custom?: boolean
 }
 
+/** Bewegungsmuster fürs Wochenvolumen: Zug oder Druck (Halteübungen zählen nicht) */
+export function patternOf(ex: Exercise): 'zug' | 'druck' | undefined {
+  if (ex.type === 'time') return undefined
+  if (['ring-dip'].includes(ex.id)) return 'druck'
+  if (['ziehen', 'uebergang', 'ziel', 'haengen'].includes(ex.category)) return 'zug'
+  if (ex.category === 'ringe') return 'zug'
+  if (ex.category === 'druecken') return 'druck'
+  return undefined
+}
+
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'haengen', label: 'Hängen & Schulter' },
   { id: 'ziehen', label: 'Ziehen' },

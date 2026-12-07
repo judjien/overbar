@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, getActiveWorkout, type Feel, type Workout as WorkoutT, type WorkoutSet } from '../db'
 import { ASSISTANCE, CATEGORIES, type Exercise } from '../data/exercises'
@@ -13,6 +13,10 @@ import { useWakeLock } from '../lib/wakeLock'
 import { Stepper } from '../components/Stepper'
 import { Sheet } from '../components/Sheet'
 import { ExerciseInfo } from './ExerciseDetail'
+import { currentStage, milestoneStatus } from '../lib/progress'
+import { STAGES } from '../data/milestones'
+import { showToast } from '../lib/toast'
+import { bestValue } from '../lib/workout'
 
 const FEELS: { id: Feel; label: string }[] = [
   { id: 'easy', label: 'Leicht' },
@@ -69,11 +73,11 @@ export function Workout() {
   }
 
   const addExercise = async (id: string) => {
+    setAdding(false)
     if (!workout.exerciseIds.includes(id)) {
       await db.workouts.update(workout.id!, { exerciseIds: [...workout.exerciseIds, id] })
       setActiveIdx(workout.exerciseIds.length)
     } else setActiveIdx(workout.exerciseIds.indexOf(id))
-    setAdding(false)
   }
 
   const removeExercise = async (id: string) => {
@@ -217,13 +221,16 @@ function SetInput({
   const [assistance, setAssistance] = useState(lastInWorkout?.assistance ?? 'none')
   const [feel, setFeel] = useState<Feel | undefined>()
   const [prefilled, setPrefilled] = useState(!!lastInWorkout)
+  // Hat der Nutzer schon selbst eingegeben, darf das Vorausfüllen nichts mehr überschreiben
+  const touched = useRef(false)
+  const byUser = <T,>(fn: (v: T) => void) => (v: T) => { touched.current = true; fn(v) }
 
   // Ohne Satz in diesem Workout: Werte vom letzten Mal übernehmen
   useEffect(() => {
     if (prefilled) return
     let cancelled = false
     void lastSetFor(exercise.id).then((s) => {
-      if (cancelled || !s) return
+      if (cancelled || !s || touched.current) return
       if (s.reps != null) setReps(s.reps)
       if (s.seconds != null) setSeconds(s.seconds)
       if (s.assistance) setAssistance(s.assistance)
@@ -234,7 +241,7 @@ function SetInput({
 
   const save = async () => {
     unlockAudio()
-    await db.sets.add({
+    const set: WorkoutSet = {
       workoutId: workout.id!,
       exerciseId: exercise.id,
       createdAt: Date.now(),
@@ -242,7 +249,10 @@ function SetInput({
       seconds: exercise.type !== 'reps' ? seconds : undefined,
       assistance: exercise.assistable ? assistance : undefined,
       feel,
-    })
+    }
+    const before = await db.sets.toArray()
+    await db.sets.add(set)
+    celebrate(before, set, exercise)
     setFeel(undefined)
     startRest(getSettings().restSeconds)
     onSaved()
@@ -251,12 +261,12 @@ function SetInput({
   return (
     <div className="set-input">
       <div className="steppers">
-        {exercise.type !== 'time' && <Stepper label="Wiederholungen" value={reps} onChange={setReps} />}
+        {exercise.type !== 'time' && <Stepper label="Wiederholungen" value={reps} onChange={byUser(setReps)} />}
         {exercise.type !== 'reps' && (
           <Stepper
             label={exercise.type === 'negative' ? 'Sek. pro Wdh.' : 'Sekunden'}
             value={seconds}
-            onChange={setSeconds}
+            onChange={byUser(setSeconds)}
             step={exercise.type === 'negative' ? 1 : 5}
             unit="s"
           />
@@ -266,7 +276,7 @@ function SetInput({
       {exercise.assistable && (
         <div className="chips" role="group" aria-label="Hilfe">
           {ASSISTANCE.map((a) => (
-            <button key={a.id} className={assistance === a.id ? 'chip on' : 'chip'} onClick={() => setAssistance(a.id)}>{a.label}</button>
+            <button key={a.id} className={assistance === a.id ? 'chip on' : 'chip'} onClick={() => byUser(setAssistance)(a.id)}>{a.label}</button>
           ))}
         </div>
       )}
@@ -308,4 +318,26 @@ export function ExercisePicker({ onPick, exclude = [] }: { onPick: (id: string) 
       })}
     </>
   )
+}
+
+/** Meldung bei neuem Meilenstein, neuer Stufe oder neuem Rekord */
+function celebrate(before: WorkoutSet[], set: WorkoutSet, exercise: Exercise) {
+  const targets = getSettings().milestoneTargets
+  const was = milestoneStatus(before, targets)
+  const now = milestoneStatus([...before, set], targets)
+  const fresh = now.filter((m, i) => m.achievedAt && !was[i].achievedAt)
+  const stageBefore = currentStage(was)
+  const stageNow = currentStage(now)
+  if (stageNow > stageBefore) {
+    const next = STAGES.find((s) => s.stage === stageNow)
+    showToast(`Stufe ${stageBefore} geschafft!`, next ? `Weiter mit Stufe ${stageNow}: ${next.name}` : 'Alle Stufen erreicht. Muscle-Up!')
+  }
+  for (const m of fresh) showToast('Meilenstein erreicht', m.milestone.title(m.target))
+  if (fresh.length || stageNow > stageBefore) return
+
+  const clean = !set.assistance || set.assistance === 'none'
+  const prev = bestValue(before.filter((s) => s.exerciseId === exercise.id), exercise.type)
+  const value = exercise.type === 'time' ? set.seconds ?? 0 : set.reps ?? 0
+  if (clean && prev !== undefined && value > prev)
+    showToast('Neuer Rekord', `${exercise.name}: ${value} ${exercise.type === 'time' ? 's' : 'Wdh.'} (vorher ${prev})`)
 }

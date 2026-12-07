@@ -7,6 +7,8 @@ import { bestValue } from '../lib/workout'
 import { formatDay, formatSet } from '../lib/format'
 import { navigate } from '../lib/router'
 import { Sheet } from '../components/Sheet'
+import { LineChart } from '../components/charts'
+import { dailyBest } from '../lib/progress'
 
 /** Technik-Inhalt, auch im Workout als Sheet genutzt */
 export function ExerciseInfo({ exercise }: { exercise: Exercise }) {
@@ -57,6 +59,15 @@ export function ExerciseDetail({ id }: { id: string }) {
               {best}{exercise.type === 'time' ? ' s' : ' Wdh.'} <small className="muted">Bestwert ohne Hilfe</small>
             </p>
           )}
+          {(() => {
+            const { points, withAssist } = dailyBest(sets, exercise)
+            return points.length > 1 ? (
+              <>
+                <span className="muted small">Bester Satz pro Trainingstag{withAssist ? ' (mit Hilfe)' : ''}</span>
+                <LineChart points={points} unit={exercise.type === 'time' ? 's' : 'Wdh.'} label={exercise.name} />
+              </>
+            ) : null
+          })()}
           <ul className="mini-list">
             {sets.slice(0, 8).map((s) => (
               <li key={s.id}><span>{formatDay(s.createdAt)}</span><span>{formatSet(s, exercise)}</span></li>

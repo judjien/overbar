@@ -13,10 +13,11 @@ const TEST_INTERVAL_DAYS = 28
 /**
  * Schlägt die nächste Vorlage vor (Phase 1, ohne Stufen-Erkennung):
  * - noch nie getestet oder letzter Test > 4 Wochen her → Einstiegstest
- * - sonst Wechsel Zug ↔ Druck
+ * - Stufe 1–2: Wechsel Zug ↔ Druck
+ * - ab Stufe 3: Zug → Druck → Explosiv & Übergang → Ring-Tag
  * Ruhetag-Hinweis, wenn an den letzten beiden Tagen trainiert wurde.
  */
-export function suggestNext(finished: Workout[]): Suggestion {
+export function suggestNext(finished: Workout[], stage = 1): Suggestion {
   const sorted = [...finished].sort((a, b) => b.startedAt - a.startedAt)
   const lastTest = sorted.find((w) => w.templateId === 'test')
   const now = Date.now()
@@ -35,11 +36,14 @@ export function suggestNext(finished: Workout[]): Suggestion {
   if (daysSinceTest >= TEST_INTERVAL_DAYS)
     return { template: templateById('test'), reason: `Letzter Test vor ${daysSinceTest} Tagen. Zeit für einen neuen.`, restHint }
 
-  const lastRegular = sorted.find((w) => w.templateId === 'pull' || w.templateId === 'push')
-  const next = lastRegular?.templateId === 'pull' ? 'push' : 'pull'
+  const cycle = stage >= 3 ? ['pull', 'push', 'explosive', 'rings'] : ['pull', 'push']
+  const lastRegular = sorted.find((w) => w.templateId && cycle.includes(w.templateId))
+  const next = lastRegular ? cycle[(cycle.indexOf(lastRegular.templateId!) + 1) % cycle.length] : 'pull'
   const reason = lastRegular
     ? `Im Wechsel: Zuletzt war ${templateById(lastRegular.templateId)?.name}.`
-    : 'Klimmzugkraft ist jetzt deine wichtigste Baustelle.'
+    : stage >= 3
+      ? 'Neue Stufe: Jetzt kommen Explosivkraft und Übergang dazu.'
+      : 'Klimmzugkraft ist jetzt deine wichtigste Baustelle.'
   return { template: templateById(next), reason, restHint }
 }
 
