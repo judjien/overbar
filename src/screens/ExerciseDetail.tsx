@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db'
+import { CATEGORIES, EQUIPMENT_LABEL, TYPE_LABEL, type Exercise } from '../data/exercises'
+import { useExerciseMap } from '../lib/exercises'
+import { bestValue } from '../lib/workout'
+import { formatDay, formatSet } from '../lib/format'
+import { navigate } from '../lib/router'
+import { Sheet } from '../components/Sheet'
+
+/** Technik-Inhalt, auch im Workout als Sheet genutzt */
+export function ExerciseInfo({ exercise }: { exercise: Exercise }) {
+  const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(exercise.name + ' Calisthenics Tutorial')}`
+  return (
+    <div className="ex-info">
+      <div className="tags">
+        <span className="tag">{CATEGORIES.find((c) => c.id === exercise.category)?.label}</span>
+        <span className="tag">{EQUIPMENT_LABEL[exercise.equipment]}</span>
+        <span className="tag">{TYPE_LABEL[exercise.type]}</span>
+      </div>
+      {exercise.short && <p>{exercise.short}</p>}
+      {exercise.steps.length > 0 && (
+        <>
+          <h3 className="section-title">Ausführung</h3>
+          <ol className="steps">{exercise.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        </>
+      )}
+      {exercise.mistakes.length > 0 && (
+        <>
+          <h3 className="section-title">Typische Fehler</h3>
+          <ul className="mistakes">{exercise.mistakes.map((s) => <li key={s}>{s}</li>)}</ul>
+        </>
+      )}
+      <a className="secondary" href={videoUrl} target="_blank" rel="noreferrer">Videos zur Übung suchen ↗</a>
+    </div>
+  )
+}
+
+export function ExerciseDetail({ id }: { id: string }) {
+  const exercise = useExerciseMap().get(id)
+  const sets = useLiveQuery(() => db.sets.where('exerciseId').equals(id).reverse().sortBy('createdAt'), [id])
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  if (!exercise) return <main className="screen"><p className="empty">Übung nicht gefunden.</p></main>
+
+  const best = sets ? bestValue(sets, exercise.type) : undefined
+  return (
+    <main className="screen">
+      <button className="link back" onClick={() => navigate('/exercises')}>‹ Übungen</button>
+      <h1>{exercise.name}</h1>
+      <ExerciseInfo exercise={exercise} />
+
+      <h3 className="section-title">Deine Werte</h3>
+      {sets?.length ? (
+        <div className="card">
+          {best !== undefined && (
+            <p className="big-value">
+              {best}{exercise.type === 'time' ? ' s' : ' Wdh.'} <small className="muted">Bestwert ohne Hilfe</small>
+            </p>
+          )}
+          <ul className="mini-list">
+            {sets.slice(0, 8).map((s) => (
+              <li key={s.id}><span>{formatDay(s.createdAt)}</span><span>{formatSet(s, exercise)}</span></li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="muted">Noch keine Sätze geloggt.</p>
+      )}
+
+      {exercise.custom && (
+        <button className="danger" onClick={() => setConfirmDelete(true)}>Eigene Übung löschen</button>
+      )}
+      {confirmDelete && (
+        <Sheet title="Übung löschen?" onClose={() => setConfirmDelete(false)}>
+          <p className="muted">Bereits geloggte Sätze bleiben im Verlauf, zeigen aber keinen Namen mehr.</p>
+          <button className="danger" onClick={async () => { await db.customExercises.delete(id); navigate('/exercises', true) }}>
+            Endgültig löschen
+          </button>
+        </Sheet>
+      )}
+    </main>
+  )
+}
