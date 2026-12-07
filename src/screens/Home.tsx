@@ -53,7 +53,7 @@ export function Home() {
             ))}
           </ul>
           <button className="primary big" onClick={() => startWorkout(suggestion.template)}>Training starten</button>
-          <button className="secondary" onClick={() => setPicking(true)}>Andere Vorlage oder frei trainieren</button>
+          <button className="secondary" onClick={() => setPicking(true)}>Andere Vorlage wählen</button>
         </section>
       )}
 
