@@ -5,7 +5,7 @@
   --line: #2c2c34;
   --text: #f2f2f4;
   --muted: #9a9aa6;
-  --accent: #c8ff3d;
+  --accent: #d9d9de;
   --accent-ink: #0b0b0d;
   --danger: #ff5a5f;
   --warn: #ffb547;
@@ -205,14 +205,14 @@ p { margin: 0 0 12px; }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 .bottom > .rest:last-child { margin-bottom: calc(var(--safe-bottom) + 10px); }
-.rest-bar { position: absolute; inset: 0; background: rgba(200, 255, 61, 0.14); transform-origin: left; transition: transform 0.25s linear; }
+.rest-bar { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); transform-origin: left; transition: transform 0.25s linear; }
 .rest-content { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; gap: 10px; }
 .rest-label { font-size: 13px; color: var(--muted); font-weight: 600; }
 .rest-time { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .rest-actions { display: flex; gap: 8px; }
 .rest-actions button { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--line); font-weight: 700; font-size: 15px; }
 .rest.done { border-color: var(--accent); }
-.rest.done .rest-bar { background: rgba(200, 255, 61, 0.22); }
+.rest.done .rest-bar { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .rest.done .rest-time { color: var(--accent); }
 
 /* Sheet */
